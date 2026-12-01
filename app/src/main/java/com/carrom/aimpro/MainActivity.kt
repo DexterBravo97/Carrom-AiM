@@ -12,13 +12,11 @@ import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
-import top.niunaijun.blackbox.BlackBoxCore
 
 class MainActivity : Activity() {
 
     private val reqOverlayCode = 1001
     private val targetPackage = "com.miniclip.carrom"
-    private val virtualUserId = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -39,7 +37,7 @@ class MainActivity : Activity() {
         }
 
         val info = TextView(this).apply {
-            text = "Bcore Container Launcher + Overlay HUD"
+            text = "Overlay HUD + Carrom Launcher"
             textSize = 13f
             setTextColor(Color.LTGRAY)
             gravity = Gravity.CENTER
@@ -47,11 +45,11 @@ class MainActivity : Activity() {
         }
 
         val btnLaunchCarrom = Button(this).apply {
-            text = "Launch Carrom (Bcore + Overlay)"
+            text = "Launch Carrom + Overlay"
             setOnClickListener {
                 ensureOverlayPermission {
                     startOverlayNow()
-                    launchTargetInBcore()
+                    launchTargetApp()
                 }
             }
         }
@@ -81,7 +79,7 @@ class MainActivity : Activity() {
         setContentView(root)
     }
 
-    private fun launchTargetInBcore() {
+    private fun launchTargetApp() {
         try {
             val launchIntent = packageManager.getLaunchIntentForPackage(targetPackage)
             if (launchIntent == null) {
@@ -92,34 +90,12 @@ class MainActivity : Activity() {
                 ).show()
                 return
             }
-
-            val bb = BlackBoxCore.get()
-
-            if (!bb.isInstalled(targetPackage, virtualUserId)) {
-                val appInfo = applicationContext.packageManager.getApplicationInfo(targetPackage, 0)
-                val installResult = bb.installPackageAsUser(appInfo.sourceDir, virtualUserId)
-                if (!installResult.success) {
-                    Toast.makeText(
-                        this,
-                        "Bcore Install Failed: ${installResult.msg}",
-                        Toast.LENGTH_LONG
-                    ).show()
-                    return
-                }
-            }
-
-            val launched = bb.launchApk(targetPackage, virtualUserId)
-            if (!launched) {
-                Toast.makeText(
-                    this,
-                    "Bcore launch false ආවා (logcat බලන්න)",
-                    Toast.LENGTH_LONG
-                ).show()
-            }
+            launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            startActivity(launchIntent)
         } catch (e: Exception) {
             Toast.makeText(
                 this,
-                "Bcore Launch Error: ${e.message}",
+                "Launch Error: ${e.message}",
                 Toast.LENGTH_LONG
             ).show()
         }
@@ -145,6 +121,7 @@ class MainActivity : Activity() {
         } else {
             startService(intent)
         }
+        Toast.makeText(this, "Overlay Started", Toast.LENGTH_SHORT).show()
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
@@ -152,7 +129,6 @@ class MainActivity : Activity() {
         if (requestCode == reqOverlayCode) {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M || Settings.canDrawOverlays(this)) {
                 startOverlayNow()
-                Toast.makeText(this, "Overlay Ready — නැවත Launch Carrom ඔබන්න", Toast.LENGTH_SHORT).show()
             } else {
                 Toast.makeText(this, "Overlay permission ලැබුණේ නැහැ", Toast.LENGTH_SHORT).show()
             }
