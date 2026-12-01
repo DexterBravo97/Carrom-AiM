@@ -83,8 +83,8 @@ class MainActivity : Activity() {
 
     private fun launchTargetInBcore() {
         try {
-            val installed = packageManager.getLaunchIntentForPackage(targetPackage)
-            if (installed == null) {
+            val launchIntent = packageManager.getLaunchIntentForPackage(targetPackage)
+            if (launchIntent == null) {
                 Toast.makeText(
                     this,
                     "$targetPackage phone එකේ install කරලා නැහැ",
@@ -94,10 +94,18 @@ class MainActivity : Activity() {
             }
 
             val bb = BlackBoxCore.get()
+
             if (!bb.isInstalled(targetPackage, virtualUserId)) {
-                val apkPath = applicationContext.packageManager
-                    .getApplicationInfo(targetPackage, 0).sourceDir
-                bb.installPackageAsUser(apkPath, virtualUserId)
+                val appInfo = applicationContext.packageManager.getApplicationInfo(targetPackage, 0)
+                val installResult = bb.installPackageAsUser(appInfo.sourceDir, virtualUserId)
+                if (!installResult.success) {
+                    Toast.makeText(
+                        this,
+                        "Bcore Install Failed: ${installResult.msg}",
+                        Toast.LENGTH_LONG
+                    ).show()
+                    return
+                }
             }
 
             val launched = bb.launchApk(targetPackage, virtualUserId)
